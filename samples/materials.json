@@ -1,0 +1,22 @@
+{
+  "proofs": [
+    {
+      "edition": "reading-front",
+      "revision": "front-1",
+      "direction": 0,
+      "size": [3, 2],
+      "zones": {"title": [[2, 1]]}
+    },
+    {
+      "edition": "reading-back",
+      "revision": "back-1",
+      "direction": 0,
+      "size": [3, 2],
+      "zones": {"a": [[0, 0]], "b": [[1, 0]], "empty": []}
+    }
+  ],
+  "papers": [
+    {"paper_id": "p", "front_revision": "front-1", "direction": 0, "size": [3, 2], "available": [[0, 0], [1, 0]]},
+    {"paper_id": "q", "front_revision": "front-1", "direction": 1, "size": [2, 3], "available": [[0, 2]]}
+  ]
+}

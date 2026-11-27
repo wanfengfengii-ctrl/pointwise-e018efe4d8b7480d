@@ -1,0 +1,10 @@
+{
+  "action": "issue",
+  "release_id": "day-1",
+  "class_id": "morning",
+  "paper_ids": ["p", "q"],
+  "tasks": [
+    {"task_id": "A", "front_revision": "front-1", "back_revision": "back-1", "zone": "a"},
+    {"task_id": "B", "front_revision": "front-1", "back_revision": "back-1", "zone": "b"}
+  ]
+}

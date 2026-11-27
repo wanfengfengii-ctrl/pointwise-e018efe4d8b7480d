@@ -55,6 +55,13 @@ def find_task_impression(database, release_id, task_id):
     return ImpressionRecord(**dict(row)) if row is not None else None
 
 
+def find_product_impression(database, product_id):
+    row = database.execute(
+        "SELECT * FROM impressions WHERE product_id = ?", (product_id,)
+    ).fetchone()
+    return ImpressionRecord(**dict(row)) if row is not None else None
+
+
 def commit_impression(database, request):
     with transaction(database, write=True):
         previous = read_impression(database, request.operation)

@@ -16,7 +16,7 @@ def ensure_release_schema(database):
     """)
 
 
-def issue_release(database, release_id, value):
+def issue_release(database, release_id, value, delivery="direct"):
     release_id = identifier(release_id, "release_id")
     preview = build_batch_preview(database, value)
     if find_complete_assignment(preview.candidates) is None:
@@ -29,6 +29,7 @@ def issue_release(database, release_id, value):
         papers={paper_id: read_sheet_origin(database, paper_id).to_wire()
                 for paper_id in preview.batch.sheets},
         candidates=preview.candidates,
+        delivery=delivery,
     )
     encoded = canonical(encode_release(snapshot))
     previous = database.execute(

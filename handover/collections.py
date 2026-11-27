@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from dispatch.releases import find_released_task
 from handover.archive import ArchivedCollection, find_collection_for_product, get_archive, store_archive
 from handover.reconcile import parse_task_refs, reconcile_tasks
 from protocol import Problem, fields, identifier, transaction
@@ -26,6 +27,12 @@ def confirm_collection(database, value, lookup_receipt):
     previous = get_archive(database, collection_id)
     if previous is not None:
         return _replay(previous, class_id, refs)
+
+    for release_id, task_id in refs:
+        snapshot, _task = find_released_task(database, release_id, task_id)
+        if snapshot.bagged:
+            raise Problem(409, "bag_release_not_collectable",
+                          "bag-delivery tasks cannot be collected directly")
 
     confirmed = reconcile_tasks(database, class_id, refs, lookup_receipt)
     with transaction(database, write=True):

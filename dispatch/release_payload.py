@@ -13,10 +13,15 @@ class ReleaseSnapshot:
     tasks: dict[str, dict]
     papers: dict[str, dict]
     candidates: dict[str, list[str]]
+    delivery: str = "direct"
+
+    @property
+    def bagged(self):
+        return self.delivery == "bag"
 
 
 def encode_release(snapshot):
-    return {
+    encoded = {
         "version": 1,
         "release_id": snapshot.release_id,
         "class_id": snapshot.class_id,
@@ -24,6 +29,10 @@ def encode_release(snapshot):
         "papers": snapshot.papers,
         "candidates": snapshot.candidates,
     }
+    # Direct releases keep the original V1 payload byte-for-byte.
+    if snapshot.bagged:
+        encoded["delivery"] = "bag"
+    return encoded
 
 
 def _decode_tasks(raw):
@@ -58,9 +67,12 @@ def _decode_papers(raw):
 
 
 def decode_release(value):
-    fields(value, ("version", "release_id", "class_id", "tasks", "papers", "candidates"))
+    fields(value, ("version", "release_id", "class_id", "tasks", "papers", "candidates"), ("delivery",))
     if type(value["version"]) is not int or value["version"] != 1:
         raise invalid("unsupported release version")
+    delivery = value.get("delivery", "direct")
+    if delivery not in ("direct", "bag"):
+        raise invalid("delivery must be direct or bag")
     release_id = identifier(value["release_id"], "release_id")
     class_id = identifier(value["class_id"], "class_id")
     tasks = _decode_tasks(value["tasks"])
@@ -78,4 +90,4 @@ def decode_release(value):
             if name not in papers or papers[name]["front_revision"] != task["front_revision"]:
                 raise invalid(f"invalid candidate reference {name} for task {task_id}")
         candidates[task_id] = sorted(names)
-    return ReleaseSnapshot(release_id, class_id, tasks, papers, candidates)
+    return ReleaseSnapshot(release_id, class_id, tasks, papers, candidates, delivery)

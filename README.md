@@ -11,7 +11,7 @@ python3 -B check_project.py
 python3 -B demo.py
 ```
 
-也可用 `python3 -B -m unittest discover -v` 直接查看全部测试。demo 自行启动两个环回 HTTP 服务，使用临时目录中的两份 SQLite 库，停开印务台办理两项后恢复并封存交件。
+也可用 `python3 -B -m unittest discover -v` 直接查看全部测试。demo 自行启动两个环回 HTTP 服务，使用临时目录中的两份 SQLite 库，签发封袋批、停开印务台实压并封首袋，恢复后作混合判定、确认退回、封第二袋，再重开两端按判定号取回原纸与固定前后版次。`python3 -B -m tests.http_relay` 自检中继的阻断与丢包行为。
 
 分别在两个终端启动日常服务。
 
@@ -37,6 +37,16 @@ python3 -B -m dispatch.service --db office.sqlite --port 8110 --press-db press.s
 `POST /impressions` 提交 `operation`、`task_id` 及 `paper_id`。省略 `paper_id` 或填 `null` 表示自动选择。首次随请求传 `release`，值为正式签发返回的完整 JSON 件。以后可用 `release_id` 引用已经接纳的原件，例如 `{"operation":"a","task_id":"A","release_id":"day-1","paper_id":"q"}`。已接纳的原件在现场库存留，拒绝一笔具体纸张选择后，仍可仅凭签发号改选。
 
 指定纸须合格、未实压且能给其余未办任务留下完整配法。自动选择按纸号试取首张满足相同条件的纸。每次实际提交同时固定办理号、任务、实际纸、成品号及实压次序。现场已写入的成品可通过 `GET /impressions/{operation}` 查回，也可同办理号同参重送 POST。自动与指定属于不同请求参数。同号同参可将原冻结件改用等价的已收签发号表示。
+
+## 封袋交接
+
+正式签发时在原请求加 `"delivery":"bag"` 即得封袋批；签发的完整件多出 `delivery` 字段，交付方式随签发号固定。省略该字段或已存的 V1 直交件不带此字段，仍走原直接交件。同号改变交付方式回 409。
+
+现场 `POST /bags` 收 `bag_id`、`release_id` 与非空 `product_ids`（取实压回执的 `product_id` 原值），印务台停开时也能封。成功回袋号、班次、签发放和每件原实压回执；同袋同参重投结果照旧。同一成品最多在一个未结袋中；已签收件不得再封；未实压、归属不符或来自直交批的成品拒绝。`GET /bags/{bag_id}` 按袋号取回。
+
+班级在印务台 `POST /bag-decisions` 对整袋一次定案，`accepted` 与 `returned` 互斥且合起来恰为原袋成员，每袋只有一个正式判定号。回包逐件保留封袋回执并附 `outcome`；`GET /bag-decisions/{id}` 按判定号独立返回，现场停开时仍可查。退回件须 `POST /bag-decisions/{id}/confirm-return`（空 JSON）后现场确认，才可再封进下一袋；旧判定或确认迟到重投不得释放已进新袋的成品。封袋批不得走直接交件，`POST /collections` 遇到封袋批任务整次拒绝。
+
+对端取证不可得时回 202 `pending`，按原号同参续办。详见 BAGS.md。
 
 ## 核回与交件
 
